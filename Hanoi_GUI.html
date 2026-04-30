@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hanoi GUI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;background:#f8f9fc;color:#222;padding:20px;display:flex;flex-direction:column;align-items:center}
+h1{color:#2c3e50;margin:0 0 2px;font-size:22px;font-weight:600}
+.sub{color:#7f8c8d;font-size:13px;margin-bottom:10px}
+.container{display:flex;gap:16px;width:100%;max-width:980px;align-items:flex-start;margin-top:8px}
+.card{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:14px;flex:1.5;min-width:0}
+.compbox{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:14px;flex:1;min-width:160px;max-width:220px;font-size:13px}
+.compbox table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+.compbox td{padding:3px 4px;border-bottom:1px solid #eee}
+.compbox td:last-child{text-align:right;color:#e74c3c}
+canvas{width:100%;aspect-ratio:5/3;display:block;border-radius:8px;background:#f0f2f5;border:1px solid #e0e4e8;margin-bottom:8px;cursor:pointer}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:4px 0;padding:6px 8px;background:#f8f9fc;border-radius:8px;border:1px solid #e8ecf0}
+.cg{display:flex;align-items:center;gap:4px;font-size:12px;color:#555}
+.cg label{font-size:12px;color:#555}
+.cg input,.cg select{background:#fff;border:1px solid #d0d5dd;padding:3px 6px;border-radius:5px;font-size:12px;color:#333}
+.cg input[type=number]{width:42px;text-align:center}
+.cg input[type=text]{width:28px;text-align:center}
+.btn{background:#ecf0f1;color:#2c3e50;border:none;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #d5dbe0;transition:.12s}
+.btn:hover{background:#e0e6ea}
+.btn.primary{background:#3498db;color:#fff;border-color:#2980b9}
+.btn.primary:hover{background:#2980b9}
+.btn.ok{background:#27ae60;color:#fff;border-color:#1e8449}
+.btn.ok:hover{background:#1e8449}
+.btn.warn{background:#f39c12;color:#fff;border-color:#d68910}
+.btn.warn:hover{background:#d68910}
+.btn.purple{background:#8e44ad;color:#fff;border-color:#7d3c98}
+.btn.purple:hover{background:#7d3c98}
+.btn.red{background:#e74c3c;color:#fff;border-color:#c0392b}
+.btn.red:hover{background:#c0392b}
+.btn:disabled{opacity:.4;cursor:default;pointer-events:none}
+.sbar{display:flex;justify-content:center;align-items:center;gap:16px;font-size:13px;color:#555;margin-top:6px;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600}
+.tag.ready{background:#e8f8f5;color:#1abc9c}
+.tag.run{background:#fef9e7;color:#f39c12}
+.tag.done{background:#e8f8f5;color:#27ae60}
+.bold{font-weight:600;color:#2c3e50}
+.sep{color:#dce1e6}
+</style>
+</head>
+<body>
+<h1>Towers of Hanoi</h1>
+<p class="sub">Move all disks from peg A to C</p>
+<div class="container">
+<div class="card">
+<canvas id="c"></canvas>
+<div class="tbar">
+<div class="cg"><label>Disks</label><input type="number" id="diskCount" value="4" min="3" max="64"></div>
+<div class="cg"><label>Pegs</label><input id="p0" value="A" type="text" maxlength="3"><input id="p1" value="B" type="text" maxlength="3"><input id="p2" value="C" type="text" maxlength="3"></div>
+<div class="cg"><label>Method</label><select id="method"><option value="recursive">Recursive</option><option value="iterative">Iterative</option></select></div>
+<div class="cg"><label>Speed</label><select id="speed"><option value="2000">Slow</option><option value="1000" selected>Normal</option><option value="300">Fast</option><option value="100">Very Fast</option><option value="2">Semi-Instant</option><option value="0">Instant</option></select></div>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0">
+<button class="btn" id="prevBtn" disabled>&#9664;</button>
+<button class="btn primary" id="nextBtn">Next &#9654;</button>
+<button class="btn ok" id="autoBtn">&#9654; Auto</button>
+<button class="btn warn" id="helpBtn">Help</button>
+<button class="btn purple" id="manualBtn">Manual</button>
+<button class="btn red" id="resetBtn">&#8634;</button>
+</div>
+<div class="sbar">
+<span id="statusTag" class="tag ready">Ready</span>
+<span>Step <span class="bold" id="stepLabel">0</span><span class="sep"> / </span><span class="bold" id="totalLabel">15</span></span>
+<span class="sep">&#183;</span>
+<span id="methodLabel">Recursive Solution</span>
+<span id="hint" style="color:#95a5a6;font-size:12px">Click Next or canvas</span>
+</div>
+</div>
+<div class="compbox">
+<h3 style="color:#2c3e50;font-size:14px;margin:0 0 10px 0">Complexity</h3>
+<div style="color:#555;line-height:1.8">
+<div>Moves: <span class="bold" id="compMoves" style="color:#e74c3c">15</span></div>
+<div>Formula: <span style="color:#2c3e50">2<sup>n</sup> − 1</span></div>
+<div style="margin-top:8px">
+<div style="border-bottom:1px solid #eee;padding-bottom:4px;margin-bottom:4px;font-size:12px;color:#7f8c8d">Space Complexity</div>
+<div id="compSpace">O(n) <span style="color:#95a5a6;font-size:11px">call stack (1 KB/move)</span></div>
+<div id="compMemVal" style="font-size:12px;color:#555;margin-top:2px">~ 4 call frames ~ 0.5 KB</div>
+<div style="margin-top:8px">
+<div style="border-bottom:1px solid #eee;padding-bottom:4px;margin-bottom:4px;font-size:12px;color:#7f8c8d">Time Complexity</div>
+<div id="compTimeBig">O(2<sup>n</sup>) <span style="color:#95a5a6;font-size:11px">exponential (1s/move)</span></div>
+<div id="compTimeVal" style="font-size:12px;color:#555;margin-top:2px">2<sup>n</sup> = 2<sup>4</sup> = 16</div>
+<div style="margin-top:10px">
+<div style="border-bottom:1px solid #eee;padding-bottom:4px;margin-bottom:4px;font-size:12px;color:#7f8c8d">Time Analysis (1s/move)</div>
+<table id="timeTable"></table>
+</div>
+<div id="disclaimerNote" style="margin-top:8px;padding:6px;background:#fff0f0;border-radius:5px;font-size:10px;color:#c0392b;border:1px solid #e74c3c;display:none">⚠ <b>Note:</b> We're just saying — assuming 1 sec per move, 1 KB per move for approximation. For n > 20, Next Step &amp; Auto are disabled (visualization only).</div>
+</div>
+</div>
+</div>
+<script>
+// === SETUP ===
+var c=document.getElementById("c");
+var ctx=c.getContext("2d");
+var cw=1050,ch=630;c.width=cw;c.height=ch;
+var W=cw,H=ch;
+var PX=[Math.round(cw*0.17),Math.round(cw*0.5),Math.round(cw*0.83)], BY=Math.round(ch*0.83), PW=7;
+function dw(d){var step=Math.round(cw*0.035),base=Math.round(cw*0.04);return n<=10?base+d*step:Math.max(10,Math.min(Math.round(cw*0.17),Math.round(cw*0.02)+d*Math.round(cw*0.025)));}
+
+var BASE_PH=Math.round(ch*0.62);
+var BASE_DH=Math.round(ch*0.062);
+function diskH(){return n<=10?BASE_DH:Math.max(8,Math.min(BASE_DH,Math.floor(BASE_PH/n)));}
+function pegH(){return n<=10?BASE_PH:Math.min(Math.round(ch*0.7),Math.max(Math.round(ch*0.5),n*diskH()+20));}
+var CL=["#3498db","#e74c3c","#2ecc71","#f39c12","#9b59b6","#1abc9c","#e67e22","#34495e","#16a085","#c0392b"];
+var DC=["#3498db","#e74c3c","#2ecc71","#f39c12","#9b59b6","#1abc9c","#e67e22","#34495e","#16a085","#c0392b"];
+var DG=[["#3498db","#2980b9"],["#e74c3c","#c0392b"],["#2ecc71","#27ae60"],["#f39c12","#d68910"],["#9b59b6","#8e44ad"],["#1abc9c","#16a085"],["#e67e22","#d35400"],["#34495e","#2c3e50"],["#16a085","#138d75"],["#c0392b","#a93226"]];
+
+// === STATE ===
+var n=4,total=15,mvs=[];
+var A=[],B=[],C=[];
+var stp=0;
+var autoT=null,autoR=false;
+var helpOn=false,manualOn=false;
+var aOn=false,aId=null;
+var aF=-1,aT=-1,aD=-1,aP=0;
+var hoverN=false;
+var dim=null;
+var pts=[];
+
+// --- Manual: fully separate ---
+var mDisk=-1,mPeg=-1;
+var mX=0,mY=0;
+var mDrag=false;
+
+function gs(i){return i===0?A:i===1?B:C;}
+
+// === PARTICLES ===
+function sp(x,y,c){for(var i=0;i<c;i++){var a=Math.random()*6.2832,s=1+Math.random()*3;pts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:1,decay:.015+Math.random()*.025,size:2+Math.random()*4,color:CL[Math.floor(Math.random()*CL.length)]});}}
+function up(){for(var i=pts.length-1;i>=0;i--){var p=pts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life-=p.decay;if(p.life<=0)pts.splice(i,1);}}
+
+// === SOLVERS (from backup - working) ===
+function computeRecursive(n){
+  var m=[];
+  function r(n,s,e,h){if(n===1){m.push([s,e,1]);return;}r(n-1,s,h,e);m.push([s,e,n]);r(n-1,h,e,s);}
+  r(n,0,2,1);return m;
+}
+function computeIterative(n){
+  var m=[],t=Math.pow(2,n)-1,st=[[],[],[]];
+  for(var d=n;d>=1;d--)st[0].push(d);
+  var rot=n%2===0?[[0,1],[0,2],[1,2]]:[[0,2],[0,1],[1,2]];
+  for(var s=1;s<=t;s++){
+    var p=rot[(s-1)%3],a=p[0],b=p[1];
+    var ta=st[a].length?st[a][st[a].length-1]:9999,tb=st[b].length?st[b][st[b].length-1]:9999;
+    if(ta<tb){var d=st[a].pop();st[b].push(d);m.push([a,b,d]);}
+    else{var d=st[b].pop();st[a].push(d);m.push([b,a,d]);}
+  }
+  return m;
+}
+
+// === CORE (from backup - working) ===
+function resetState(){
+  stopAuto();A=[];B=[];C=[];for(var d=n;d>=1;d--)A.push(d);stp=0;if(dim)dim.clear();
+  pts=[];aOn=false;aId=null;updateUI();draw();
+}
+function apply(){
+  stopAuto();n=parseInt(document.getElementById("diskCount").value)||4;
+  if(n<3)n=3;if(n>64)n=64;document.getElementById("diskCount").value=n;
+  total=Math.pow(2,n)-1;var m=document.getElementById("method").value;
+  var dn=document.getElementById("disclaimerNote");
+  if(n>10){dn.style.display="block";}else{dn.style.display="none";}
+  if(n>20){mvs=[];}else{
+    mvs=m==="iterative"?computeIterative(n):computeRecursive(n);
+  }
+  manualOn=false;document.getElementById("manualBtn").textContent="Manual";
+  if(dim)dim.clear();c.width=cw;c.height=ch;resetState();
+}
+
+function animateMove(from,to,disk,callback){
+  if(aId){cancelAnimationFrame(aId);aId=null;}
+  aOn=true;aF=from;aT=to;aD=disk;aP=0;
+  var dur=parseInt(document.getElementById("speed").value)||1000;
+  if(dur===0){aOn=false;gs(to).push(disk);if(callback)callback();return;}
+  var start=performance.now();
+  function animStep(now){
+    aP=Math.min(1,(now-start)/dur);draw();
+    if(aP<1){aId=requestAnimationFrame(animStep);}
+    else{
+      aOn=false;aD=-1;aF=-1;aT=-1;aP=0;
+      gs(to).push(disk);sp(PX[to],BY-pegH()/3,10);
+      if(callback)callback();
+      var pf=0;
+      (function pStep(){draw();pf++;if(pf<50&&pts.length>0)requestAnimationFrame(pStep);})();
+    }
+  }
+  aId=requestAnimationFrame(animStep);
+}
+
+function nextStep(){
+  if(aOn||manualOn)return;
+  if(stp<mvs.length){
+    var mv=mvs[stp],f=mv[0],t=mv[1],d=mv[2];
+    var idx=gs(f).indexOf(d);if(idx===-1)return;
+    gs(f).splice(idx,1);stp++;
+    var spv=parseInt(document.getElementById("speed").value);
+    if(spv===0){gs(t).push(d);sp(PX[f],BY,8);updateUI();draw();}
+    else animateMove(f,t,d,function(){updateUI();draw();});
+  }
+}
+function prevStep(){
+  if(aOn||manualOn)return;
+  if(stp>0){
+    stp--;
+    var mv=mvs[stp],f=mv[0],t=mv[1],d=mv[2];
+    var idx=gs(t).indexOf(d);if(idx===-1)return;
+    gs(t).splice(idx,1);
+    var spv=parseInt(document.getElementById("speed").value);
+    if(spv===0){gs(f).push(d);updateUI();draw();}
+    else animateMove(t,f,d,function(){updateUI();draw();});
+  }
+}
+
+function stopAuto(){
+  if(autoT){clearTimeout(autoT);autoT=null;}
+  if(aId){cancelAnimationFrame(aId);aId=null;aOn=false;}
+  autoR=false;document.getElementById("autoBtn").textContent="Auto";
+  document.getElementById("nextBtn").disabled=stp>=mvs.length||manualOn;
+  document.getElementById("prevBtn").disabled=stp<=0||manualOn;
+}
+function autoStep(){
+  var spv=parseInt(document.getElementById("speed").value);
+  if(spv===0){
+    while(stp<mvs.length){
+      var mv=mvs[stp],f=mv[0],t=mv[1],d=mv[2];
+      var idx=gs(f).indexOf(d);if(idx!==-1)gs(f).splice(idx,1);gs(t).push(d);stp++;
+    }
+    stopAuto();sp(PX[2],BY-pegH()/3,20);updateUI();draw();return;
+  }
+  if(!autoR||stp>=mvs.length){stopAuto();updateUI();draw();return;}
+  if(aOn){autoT=setTimeout(autoStep,100);return;}
+  nextStep();
+  if(autoR)autoT=setTimeout(autoStep,spv);
+}
+function toggleAuto(){
+  if(manualOn||n>20)return;
+  if(autoR){stopAuto();return;}
+  autoR=true;document.getElementById("autoBtn").textContent="Pause";
+  document.getElementById("nextBtn").disabled=true;document.getElementById("prevBtn").disabled=true;
+  autoStep();
+}
+
+function updateUI(){
+  var m=document.getElementById("method").value;
+  document.getElementById("methodLabel").textContent=(m==="iterative"?"Iterative":"Recursive")+" Solution";
+  document.getElementById("stepLabel").textContent=stp;
+  document.getElementById("totalLabel").textContent=total;
+  document.getElementById("nextBtn").disabled=stp>=mvs.length||aOn||manualOn||n>20;
+  document.getElementById("prevBtn").disabled=stp<=0||aOn||manualOn||n>20;
+  document.getElementById("autoBtn").disabled=n>20;
+  document.getElementById("compMoves").textContent=total;
+  var t=document.getElementById("statusTag");
+  updateComplexity();
+  if(stp>=mvs.length){t.className="tag done";t.textContent="Solved!";}
+  else if(stp===0){t.className="tag ready";t.textContent="Ready";}
+  else{t.className="tag run";t.textContent="In progress";}
+  var h=document.getElementById("hint");
+  if(stp>=mvs.length)h.textContent="Complete";
+  else if(manualOn)h.textContent="Click disk, drag to peg";
+  else if(helpOn)h.textContent=m==="iterative"?"Rotation pattern":"Click disks to dim";
+  else if(stp===0)h.textContent="Click Next or canvas";
+}
+
+// === COMPLEXITY UPDATE ===
+function fmtTimeLarge(sec){
+  if(sec<60)return sec+"s";
+  if(sec>1e12)return "~"+(sec/3.15576e7).toFixed(1)+"B years";
+  var units=[{n:31557600,l:"yr"},{n:86400,l:"d"},{n:3600,l:"h"},{n:60,l:"min"}];
+  var r=[];
+  for(var i=0;i<units.length;i++){
+    if(sec>=units[i].n){var v=Math.floor(sec/units[i].n);r.push(v+units[i].l);sec%=units[i].n;}
+  }
+  if(sec>0)r.push(sec+"s");
+  return r.join(" ");
+}
+function fmtBytes(b){
+  if(b<1024)return b+" B";
+  if(b<1048576)return (b/1024).toFixed(1)+" KB";
+  if(b<1073741824)return (b/1048576).toFixed(1)+" MB";
+  if(b<1099511627776)return (b/1073741824).toFixed(1)+" GB";
+  if(b<1125899906842624)return (b/1099511627776).toFixed(1)+" TB";
+  return (b/1125899906842624).toFixed(1)+" PB";
+}
+function fmtTime(sec){
+  if(sec<60)return sec+"s";
+  var m=Math.floor(sec/60);sec=sec%60;
+  if(m<60)return m+"min"+(sec>0?sec+"s":"");
+  var h=Math.floor(m/60);m=m%60;
+  if(h<24)return h+"h"+(m>0?m+"min":"");
+  var d=Math.floor(h/24);h=h%24;
+  if(d<365)return d+"d"+(h>0?h+"h":"");
+  var y=Math.floor(d/365);d=d%365;
+  return y+"yr"+(d>0?d+"d":"");
+}
+function fmtNum(nn){
+  if(nn<1000)return nn;
+  if(nn<1000000)return Math.floor(nn/1000)+","+String(nn%1000).padStart(3,"0");
+  return Math.floor(nn/1000000)+","+String(Math.floor(nn%1000000/1000)).padStart(3,"0")+","+String(nn%1000).padStart(3,"0");
+}
+function updateComplexity(){
+  if(!n)return;
+  var twoN=Math.pow(2,n);
+  document.getElementById("compMoves").textContent=twoN-1;
+  var dn=document.getElementById("disclaimerNote");
+  if(n>10)dn.style.display="block";else dn.style.display="none";
+  var timeStr;
+  if(n<=50)timeStr="2<sup>"+n+"</sup> = "+twoN.toLocaleString()+" ops ~ "+(twoN-1).toLocaleString()+" sec";
+  else timeStr="2<sup>"+n+"</sup> = 1.15×10<sup>"+Math.round(n*0.301)+"</sup> ops";
+  document.getElementById("compTimeVal").innerHTML=timeStr;
+  var m=document.getElementById("method").value;
+  var space=m==="iterative"?
+    "O(n) <span style=\"color:#95a5a6;font-size:11px\">array storage (1 KB/move)</span>":
+    "O(n) <span style=\"color:#95a5a6;font-size:11px\">call stack (1 KB/move)</span>";
+  document.getElementById("compSpace").innerHTML=space;
+  var totalMoves=Math.pow(2,n)-1;
+  var depth=n>20?0:n;
+  var mem=Math.round(depth*0.12*10)/10;
+  var storageKB=totalMoves;
+  var storageStr;
+  function fmtBigKB(kb){
+    if(kb<1024)return kb+" KB";
+    if(kb<1048576)return (kb/1024).toFixed(1)+" MB";
+    if(kb<1073741824)return (kb/1048576).toFixed(1)+" GB";
+    return (kb/1073741824).toFixed(1)+" TB";
+  }
+  storageStr=fmtBigKB(storageKB);
+  var compSpaceEl=document.getElementById("compSpace");
+  if(n>20){
+    compSpaceEl.innerHTML="O(n) <span style=\"color:#95a5a6;font-size:11px\">call stack (not stored, 1 KB/move)</span>";
+  }
+  var msg;
+  if(depth>0)msg="~ "+depth+" call frames ~ "+mem+" KB / move list: "+storageStr;
+  else msg="call stack not stored / move list: "+storageStr;
+  document.getElementById("compMemVal").innerHTML=msg;
+  var ns=[3,5,10,15,20,30,64];
+  var rows="";
+  for(var i=0;i<ns.length;i++){
+    var disks=ns[i];
+    var moves=Math.pow(2,disks)-1;
+    var hl=disks===n?' style="background:#e8f8f5;font-weight:600;color:#27ae60"':"";
+    var timeStr=disks>53?"~5.84×10¹¹ yr":"~"+fmtTime(moves);
+    var movesStr=disks>53?"~1.84×10¹⁹":fmtNum(moves);
+    rows+="<tr"+hl+"><td>"+disks+"</td><td>"+movesStr+"</td><td>"+timeStr+"</td></tr>";
+  }
+  document.getElementById("timeTable").innerHTML="<tr><td><b>n</b></td><td><b>Moves</b></td><td><b>Time</b></td></tr>"+rows;
+}
+
+// === MANUAL MODE (fully separate from auto/step logic) ===
+// Uses its own state: mDisk, mPeg, mX, mY, mDrag
+// Does NOT interact with mvs[], stp, or animation system at all
+
+function findNearestPeg(mx){
+  var b=0,bd=Math.abs(mx-PX[0]),rad=Math.round(cw*0.07);
+  for(var i=1;i<3;i++){var d=Math.abs(mx-PX[i]);if(d<bd){bd=d;b=i;}}
+  return bd<rad?b:-1;
+}
+function canDrop(disk,peg){
+  var st=gs(peg);
+  return st.length===0||disk<st[st.length-1];
+}
+
+function toggleManual(){
+  manualOn=!manualOn;
+  document.getElementById("manualBtn").textContent=manualOn?"Manual ON":"Manual";
+  if(manualOn){helpOn=false;document.getElementById("helpBtn").textContent="Help";}
+  else{mDrag=false;mDisk=-1;mPeg=-1;}
+  updateUI();draw();
+}
+function toggleHelp(){
+  helpOn=!helpOn;
+  document.getElementById("helpBtn").textContent=helpOn?"Help ON":"Help";
+  if(helpOn){if(!dim)dim=new Set();manualOn=false;document.getElementById("manualBtn").textContent="Manual";}
+  else if(dim)dim.clear();
+  updateUI();draw();
+}
+
+// === HOVER PREVIEW ===
+document.getElementById("nextBtn").addEventListener("mouseenter",function(){hoverN=true;draw();});
+document.getElementById("nextBtn").addEventListener("mouseleave",function(){hoverN=false;draw();});
+
+// === CANVAS EVENTS ===
+c.addEventListener("mousedown",function(e){
+  var r=c.getBoundingClientRect();
+  var mx=(e.clientX-r.left)*(c.width/r.width);
+  var my=(e.clientY-r.top)*(c.height/r.height);
+
+  // MANUAL
+  if(manualOn){
+    if(mDrag)return; // already dragging
+    var dh=diskH();
+    for(var p=0;p<3;p++){
+      var st=gs(p);
+      if(st.length===0)continue;
+      var d=st[st.length-1];
+      var x=PX[p],w=dw(d);
+      var y=BY-st.length*dh;
+      if(mx>=x-w/2&&mx<=x+w/2&&my>=y&&my<=y+dh){
+        // grab it
+        st.pop();
+        mDisk=d;mPeg=p;mDrag=true;
+        mX=mx;mY=my;
+        draw();
+        return;
+      }
+    }
+    return;
+  }
+
+  // HELP dim
+  if(helpOn&&document.getElementById("method").value==="recursive"){
+    var dh=diskH();
+    for(var p=0;p<3;p++){
+      var st=gs(p);
+      for(var j=0;j<st.length;j++){
+        var d=st[j],x=PX[p],w=dw(d),y=BY-(j+1)*dh;
+        if(mx>=x-w/2&&mx<=x+w/2&&my>=y&&my<=y+dh){
+          if(!dim)dim=new Set();
+          if(dim.has(d))dim.delete(d);else dim.add(d);
+          updateUI();draw();return;
+        }
+      }
+    }
+    return;
+  }
+
+  // NORMAL: click = next step
+  if(!aOn&&!autoR&&!manualOn) nextStep();
+});
+
+c.addEventListener("mousemove",function(e){
+  if(!mDrag||!manualOn)return;
+  var r=c.getBoundingClientRect();
+  mX=(e.clientX-r.left)*(c.width/r.width);
+  mY=(e.clientY-r.top)*(c.height/r.height);
+  draw();
+});
+
+c.addEventListener("mouseup",function(e){
+  if(!mDrag||!manualOn)return;
+  var r=c.getBoundingClientRect();
+  var mx=(e.clientX-r.left)*(c.width/r.width);
+  var pg=findNearestPeg(mx);
+  if(pg>=0&&canDrop(mDisk,pg)){
+    gs(pg).push(mDisk);
+  }else{
+    gs(mPeg).push(mDisk); // snap back
+  }
+  mDrag=false;mDisk=-1;mPeg=-1;
+  updateUI();draw();
+});
+
+// Touch
+c.addEventListener("touchstart",function(e){
+  e.preventDefault();
+  if(manualOn&&!mDrag&&!autoR&&!aOn){
+    var t=e.touches[0],r=c.getBoundingClientRect();
+    var mx=(t.clientX-r.left)*(c.width/r.width),my=(t.clientY-r.top)*(c.height/r.height);
+    var dh=diskH();
+    for(var p=0;p<3;p++){
+      var st=gs(p);if(st.length===0)continue;
+      var d=st[st.length-1],x=PX[p],w=dw(d),y=BY-st.length*dh;
+      if(mx>=x-w/2&&mx<=x+w/2&&my>=y&&my<=y+dh){
+        st.pop();mDisk=d;mPeg=p;mDrag=true;mX=mx;mY=my;draw();return;
+      }
+    }
+  }
+});
+c.addEventListener("touchmove",function(e){
+  e.preventDefault();
+  if(!mDrag||!manualOn)return;
+  var t=e.touches[0],r=c.getBoundingClientRect();
+  mX=(t.clientX-r.left)*(c.width/r.width);mY=(t.clientY-r.top)*(c.height/r.height);draw();
+});
+c.addEventListener("touchend",function(e){
+  e.preventDefault();
+  if(!mDrag||!manualOn)return;
+  var pg=findNearestPeg(mX);
+  if(pg>=0&&canDrop(mDisk,pg))gs(pg).push(mDisk);else gs(mPeg).push(mDisk);
+  mDrag=false;mDisk=-1;mPeg=-1;updateUI();draw();
+});
+
+// === DRAW ===
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    this.moveTo(x+r,y);this.lineTo(x+w-r,y);this.quadraticCurveTo(x+w,y,x+w,y+r);
+    this.lineTo(x+w,y+h-r);this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    this.lineTo(x+r,y+h);this.quadraticCurveTo(x,y+h,x,y+h-r);
+    this.lineTo(x,y+r);this.quadraticCurveTo(x,y,x+r,y);this.closePath();
+  };
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);up();
+  var dh=diskH(),ph=pegH();
+  ctx.fillStyle="#f5f6fa";ctx.fillRect(0,0,W,H);
+
+  var m=document.getElementById("method").value;
+  var iI=m==="iterative";
+  var tP=null;
+  if(iI&&helpOn&&stp<mvs.length){
+    var ro=n%2===0?[[0,1],[0,2],[1,2]]:[[0,2],[0,1],[1,2]];
+    tP=ro[stp%3];
+  }
+
+  // Flying disk pos
+  var fX=-1,fY=-1,fW=-1,sY=-1,sA=0;
+  if(aOn){
+    fW=dw(aD);
+    var sx=PX[aF],dx=PX[aT],pk=BY-ph-55;
+    var p=aP;
+    if(p<0.30){var t=p/0.30,e=t*t*(3-2*t);fX=sx;fY=BY+(pk-BY)*e;}
+    else if(p<0.70){var t=(p-0.30)/0.40,e=t*t*(3-2*t);fX=sx+(dx-sx)*e;fY=pk-Math.sin(t*Math.PI)*25;}
+    else{var t=(p-0.70)/0.30,e=t*t*(3-2*t);fX=dx;fY=pk+(BY-pk)*e;}
+    var sh=0;if(p<0.30)sh=p/0.30*0.18;else if(p<0.70)sh=0.18;else sh=0.18*(1-(p-0.70)/0.30);
+    sY=BY+8;sA=sh;
+  }
+
+  // Grid
+  ctx.strokeStyle="rgba(0,0,0,.03)";ctx.lineWidth=1;
+  var gridStep=Math.round(cw*0.038);
+  for(var g=0;g<W;g+=gridStep){ctx.beginPath();ctx.moveTo(g,0);ctx.lineTo(g,H);ctx.stroke();}
+  for(var g=0;g<H;g+=gridStep){ctx.beginPath();ctx.moveTo(0,g);ctx.lineTo(W,g);ctx.stroke();}
+
+  // Base
+  var bg=ctx.createLinearGradient(0,BY,0,BY+22);
+  bg.addColorStop(0,"#bdc3c7");bg.addColorStop(1,"#95a5a6");
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(Math.round(cw*0.06),BY,Math.round(cw*0.88),22,Math.round(cw*0.007));ctx.fill();
+
+  // Pegs
+  for(var i=0;i<3;i++){
+    var x=PX[i],lb=document.getElementById("p"+i).value||String.fromCharCode(65+i);
+    if(helpOn&&iI&&tP&&tP.indexOf(i)>=0){
+      ctx.save();ctx.shadowColor="#3498db";ctx.shadowBlur=20;
+      ctx.strokeStyle="rgba(52,152,219,.5)";ctx.lineWidth=2;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.arc(x,BY-ph/2,65,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.restore();
+    }
+    ctx.fillStyle="rgba(0,0,0,.06)";
+    ctx.beginPath();ctx.roundRect(x-PW/2+2,BY-ph,PW,ph,3);ctx.fill();
+    var pg=ctx.createLinearGradient(x-PW/2,0,x+PW/2,0);
+    pg.addColorStop(0,"#95a5a6");pg.addColorStop(.5,"#bdc3c7");pg.addColorStop(1,"#7f8c8d");
+    ctx.fillStyle=pg;ctx.beginPath();ctx.roundRect(x-PW/2,BY-ph,PW,ph,3);ctx.fill();
+    ctx.fillStyle="#2c3e50";ctx.font="bold "+Math.round(cw*0.02)+"px Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(lb,x,BY+Math.round(cw*0.06));
+  }
+
+  // Shadow
+  if(aOn&&sY>0){ctx.fillStyle="rgba(0,0,0,"+sA+")";ctx.beginPath();ctx.ellipse(fX,sY,fW/2*0.7,5,0,0,Math.PI*2);ctx.fill();}
+
+  // Disks
+  for(var p=0;p<3;p++){
+    var px=PX[p],st=gs(p);
+    for(var j=0;j<st.length;j++){
+      var di=st[j];
+      if(aOn&&di===aD&&p===aF)continue;
+      var w=dw(di),y=BY-(j+1)*dh;
+      var alpha=1;
+      if(helpOn&&!iI&&dim&&dim.has(di))alpha=0.2;
+      ctx.save();ctx.globalAlpha=alpha;
+      ctx.shadowColor="rgba(0,0,0,0.1)";ctx.shadowBlur=4;ctx.shadowOffsetY=1;
+      // Rounded rect
+      var r=Math.min(Math.round(dh*0.25),6);
+      ctx.beginPath();ctx.moveTo(px-w/2+r,y);ctx.lineTo(px+w/2-r,y);
+      ctx.quadraticCurveTo(px+w/2,y,px+w/2,y+r);
+      ctx.lineTo(px+w/2,y+dh-r);ctx.quadraticCurveTo(px+w/2,y+dh,px+w/2-r,y+dh);
+      ctx.lineTo(px-w/2+r,y+dh);ctx.quadraticCurveTo(px-w/2,y+dh,px-w/2,y+dh-r);
+      ctx.lineTo(px-w/2,y+r);ctx.quadraticCurveTo(px-w/2,y,px-w/2+r,y);
+      ctx.closePath();ctx.fillStyle=DC[di%DC.length];ctx.fill();
+      // Highlight
+      ctx.fillStyle="rgba(255,255,255,0.12)";ctx.fillRect(px-w/2+4,y+2,w-8,Math.max(2,Math.round(dh*0.2)));
+      // Number
+      var fs=Math.max(9,Math.min(16,Math.round(dh*0.55)));
+      ctx.fillStyle="rgba(255,255,255,0.8)";ctx.font="bold "+fs+"px Arial,sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(di,px,y+dh/2);
+      ctx.restore();
+    }
+  }
+
+  // Manual dragged disk
+  if(manualOn&&mDrag&&mDisk>0){
+    var w=dw(mDisk);
+    ctx.save();ctx.shadowColor=DC[mDisk%DC.length];ctx.shadowBlur=20;ctx.globalAlpha=0.95;
+    var r=Math.min(Math.round(dh*0.25),6);
+    ctx.beginPath();ctx.moveTo(mX-w/2+r,mY-dh/2);ctx.lineTo(mX+w/2-r,mY-dh/2);
+    ctx.quadraticCurveTo(mX+w/2,mY-dh/2,mX+w/2,mY-dh/2+r);
+    ctx.lineTo(mX+w/2,mY+dh/2-r);ctx.quadraticCurveTo(mX+w/2,mY+dh/2,mX+w/2-r,mY+dh/2);
+    ctx.lineTo(mX-w/2+r,mY+dh/2);ctx.quadraticCurveTo(mX-w/2,mY+dh/2,mX-w/2,mY+dh/2-r);
+    ctx.lineTo(mX-w/2,mY-dh/2+r);ctx.quadraticCurveTo(mX-w/2,mY-dh/2,mX-w/2+r,mY-dh/2);
+    ctx.closePath();ctx.fillStyle=DC[mDisk%DC.length];ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.12)";ctx.fillRect(mX-w/2+4,mY-dh/2+2,w-8,Math.max(2,Math.round(dh*0.2)));
+    var fs=Math.max(9,Math.min(16,Math.round(dh*0.55)));
+    ctx.fillStyle="rgba(255,255,255,0.8)";ctx.font="bold "+fs+"px Arial,sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(mDisk,mX,mY);ctx.restore();
+  }
+
+  // Flying disk
+  if(aOn&&fX>=0){
+    ctx.save();ctx.shadowColor=DC[aD%DC.length];ctx.shadowBlur=25;ctx.globalAlpha=0.95;
+    var r=Math.min(Math.round(dh*0.25),6);
+    ctx.beginPath();ctx.moveTo(fX-fW/2+r,fY);ctx.lineTo(fX+fW/2-r,fY);
+    ctx.quadraticCurveTo(fX+fW/2,fY,fX+fW/2,fY+r);
+    ctx.lineTo(fX+fW/2,fY+dh-r);ctx.quadraticCurveTo(fX+fW/2,fY+dh,fX+fW/2-r,fY+dh);
+    ctx.lineTo(fX-fW/2+r,fY+dh);ctx.quadraticCurveTo(fX-fW/2,fY+dh,fX-fW/2,fY+dh-r);
+    ctx.lineTo(fX-fW/2,fY+r);ctx.quadraticCurveTo(fX-fW/2,fY,fX-fW/2+r,fY);
+    ctx.closePath();ctx.fillStyle=DC[aD%DC.length];ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.12)";ctx.fillRect(fX-fW/2+4,fY+2,fW-8,Math.max(2,Math.round(dh*0.2)));
+    var fs=Math.max(9,Math.min(16,Math.round(dh*0.55)));
+    ctx.fillStyle="rgba(255,255,255,0.8)";ctx.font="bold "+fs+"px Arial,sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(aD,fX,fY+dh/2);ctx.restore();
+  }
+
+  // Particles
+  for(var pi=0;pi<pts.length;pi++){var pp=pts[pi];ctx.globalAlpha=pp.life;ctx.fillStyle=pp.color;ctx.beginPath();ctx.arc(pp.x,pp.y,pp.size*pp.life,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+
+  // Help
+  if(helpOn&&iI&&tP&&stp<mvs.length){
+    var l0=document.getElementById("p"+tP[0]).value||String.fromCharCode(65+tP[0]);
+    var l1=document.getElementById("p"+tP[1]).value||String.fromCharCode(65+tP[1]);
+    var sq=n%2===0?"(A-B) (A-C) (B-C)":"(A-C) (A-B) (B-C)";
+    var hfs=Math.round(cw*0.018);
+    ctx.fillStyle="#2c3e50";ctx.font="bold "+hfs+"px Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="top";
+    ctx.fillText("Compare "+l0+" <-> "+l1,W/2,12);
+    ctx.fillStyle="#7f8c8d";ctx.font=Math.round(hfs*0.85)+"px Arial,sans-serif";ctx.fillText("Rotation: "+sq+" (n="+n+", "+(n%2===0?"even":"odd")+")",W/2,12+hfs+4);
+  }
+  if(helpOn&&!iI){
+    var hfs=Math.round(cw*0.018);
+    ctx.fillStyle="#2c3e50";ctx.font="bold "+hfs+"px Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="top";
+    ctx.fillText("Click a disk to dim - visualize subproblems",W/2,12);
+    ctx.fillStyle="#7f8c8d";ctx.font=Math.round(hfs*0.85)+"px Arial,sans-serif";
+    var ct=dim?dim.size:0;ctx.fillText(ct>0?ct+" disk(s) dimmed":"Click a disk to toggle dim",W/2,32);
+  }
+
+  // Hover preview (pulsing ghost)
+  if(!aOn&&stp<mvs.length&&hoverN){
+    var mv=mvs[stp],fr=mv[0],di=mv[2];
+    var x=PX[fr],w=dw(di);
+    var pu=0.15+Math.abs(Math.sin(Date.now()/500))*0.35;
+    ctx.save();ctx.globalAlpha=pu;
+    ctx.shadowColor=DC[di%DC.length];ctx.shadowBlur=18;
+    var r=Math.min(Math.round(dh*0.25),6),y=14;
+    ctx.beginPath();ctx.moveTo(x-w/2+r,y);ctx.lineTo(x+w/2-r,y);
+    ctx.quadraticCurveTo(x+w/2,y,x+w/2,y+r);
+    ctx.lineTo(x+w/2,y+dh-r);ctx.quadraticCurveTo(x+w/2,y+dh,x+w/2-r,y+dh);
+    ctx.lineTo(x-w/2+r,y+dh);ctx.quadraticCurveTo(x-w/2,y+dh,x-w/2,y+dh-r);
+    ctx.lineTo(x-w/2,y+r);ctx.quadraticCurveTo(x-w/2,y,x-w/2+r,y);
+    ctx.closePath();ctx.fillStyle=DC[di%DC.length];ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.12)";ctx.fillRect(x-w/2+4,y+2,w-8,Math.max(2,Math.round(dh*0.2)));
+    var fs=Math.max(9,Math.min(16,Math.round(dh*0.55)));
+    ctx.fillStyle="rgba(255,255,255,0.8)";ctx.font="bold "+fs+"px Arial,sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(di,x,y+dh/2);
+    ctx.restore();
+    if(hoverN&&stp<mvs.length)requestAnimationFrame(function(){draw();});
+  }
+}
+
+// === BUTTONS ===
+document.getElementById("nextBtn").addEventListener("click",nextStep);
+document.getElementById("prevBtn").addEventListener("click",prevStep);
+document.getElementById("autoBtn").addEventListener("click",toggleAuto);
+document.getElementById("resetBtn").addEventListener("click",resetState);
+document.getElementById("manualBtn").addEventListener("click",toggleManual);
+document.getElementById("helpBtn").addEventListener("click",toggleHelp);
+document.getElementById("diskCount").addEventListener("change",apply);
+document.getElementById("method").addEventListener("change",apply);
+document.getElementById("p0").addEventListener("input",draw);
+document.getElementById("p1").addEventListener("input",draw);
+document.getElementById("p2").addEventListener("input",draw);
+apply();
+</script>
+</body>
+</html>
